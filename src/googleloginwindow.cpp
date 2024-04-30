@@ -70,10 +70,31 @@ GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
             pAccountToken = oauthTokenField->text();
             pAccountUserId = userIdField->text();
             setAccountIdentifier(emailField->text());
-            accept();
+            stacked->setCurrentWidget(encryptPage);
         });
         layout->addWidget(login);
         stacked->addWidget(manualLoginPage);
+    }
+
+    {
+        encryptPage = new QWidget(this);
+        QVBoxLayout *layout = new QVBoxLayout(encryptPage);
+        auto label = new QLabel(tr("Please provide a password to encrypt your Google Credentials").arg(DEFAULT_URL), this);
+        label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        label->setWordWrap(true);
+        layout->addWidget(label);
+        layout->setStretchFactor(label, 0);
+        layout->addWidget(new QLabel("Password", this));
+        auto pwdField = new QLineEdit(this);
+        pwdField->setEchoMode(QLineEdit::Password);
+        layout->addWidget(pwdField);
+        auto login = new QPushButton(tr("Save and complete Login"));
+        connect(login, &QPushButton::clicked, this, [=]() {
+            pEncryptToken = pwdField->text();
+            accept();
+        });
+        layout->addWidget(login);
+        stacked->addWidget(encryptPage);
     }
 
 #ifndef WITHOUT_WEBENGINE
@@ -128,7 +149,7 @@ GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
             webviewPage = new QWidget(this);
             QVBoxLayout *layout = new QVBoxLayout(webviewPage);
             webView = new QWebEngineView(this);
-            auto label = new QLabel(tr("Information about Security: This Launcher is not Google Play Certified and never will be supported by Google. This Launcher stores your Google Play access token unencrypted on your disk."), this);
+            auto label = new QLabel(tr("Information about Security: This Launcher is not Google Play Certified and never will be supported by Google. This Launcher stores your Google Play access token accessible to any Program on your disk if you don't provide your own password on every start of the app"), this);
             label->setWordWrap(true);
             layout->addWidget(label);
             layout->setStretchFactor(label, 0);
@@ -200,8 +221,9 @@ void GoogleLoginWindow::injectWebScripts() {
 }
 
 void GoogleLoginWindow::onUrlChanged(const QUrl &url) {
-    if (url.fragment() == "close")
-        accept();
+    if (url.fragment() == "close") {
+        stacked->setCurrentWidget(encryptPage);
+    }
 }
 
 void GoogleLoginWindow::onLoadFinished(bool ok) {

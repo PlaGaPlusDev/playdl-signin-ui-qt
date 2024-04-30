@@ -22,9 +22,11 @@ private:
     QWidget* certErrorPage;
     QWidget* webviewPage;
     QWidget* manualLoginPage;
+    QWidget* encryptPage;
     QString pAccountIdentifier;
     QString pAccountUserId;
     QString pAccountToken;
+    QString pEncryptToken;
     bool certificateError = false;
     bool ignoreCertificateError = false;
 #ifndef WITHOUT_WEBENGINE
@@ -48,6 +50,7 @@ public:
     QString const& accountIdentifier() const { return pAccountIdentifier; }
     QString const& accountUserId() const { return pAccountUserId; }
     QString const& accountToken() const { return pAccountToken; }
+    QString const& encryptionToken() const { return pEncryptToken; }
 
     void setAccountIdentifier(const QString& identifier) { pAccountIdentifier = identifier; }
 };
