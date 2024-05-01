@@ -16,6 +16,9 @@
 #include <QLabel>
 #include <QDesktopServices>
 #include <QPushButton>
+#include <QFocusEvent>
+#include <QStyle>
+
 #include "materialbusyindicator.h"
 
 const char* const GoogleLoginWindow::DEFAULT_URL = "https://accounts.google.com/embedded/setup/v2/android?source=com.android.settings&xoauth_display_name=Android%20Phone&canFrp=1&canSk=1&lang=en&langCountry=en_us&hl=en-US&cc=us";
@@ -29,19 +32,136 @@ static bool ReadEnvFlag(const char* name, bool def = false) {
     return sval == "true" || sval == "1" || sval == "on";
 }
 
+class MLineEdit : public QLineEdit {
+    virtual void focusInEvent(QFocusEvent* ev) override {
+        QLineEdit::focusInEvent(ev);
+        auto reason = ev->reason();
+        switch(reason) {
+        case Qt::FocusReason::TabFocusReason:
+        case Qt::FocusReason::BacktabFocusReason:
+            this->setProperty("class", "visibleFocus");
+            this->style()->unpolish(this);
+            this->style()->polish(this);
+            this->update();
+            break;
+        default:
+            this->setProperty("class", "");
+            this->style()->unpolish(this);
+            this->style()->polish(this);
+            this->update();
+            break;
+        }
+    }
+
+    virtual void focusOutEvent(QFocusEvent* ev) override {
+        QLineEdit::focusOutEvent(ev);
+        this->setProperty("class", "");
+        this->style()->unpolish(this);
+        this->style()->polish(this);
+        this->update();
+    }
+public:
+    using QLineEdit::QLineEdit;
+};
+
+class MPushButton : public QPushButton {
+    virtual void focusInEvent(QFocusEvent* ev) override {
+        QPushButton::focusInEvent(ev);
+        auto reason = ev->reason();
+        switch(reason) {
+        case Qt::FocusReason::TabFocusReason:
+        case Qt::FocusReason::BacktabFocusReason:
+            this->setProperty("class", "visibleFocus");
+            this->style()->unpolish(this);
+            this->style()->polish(this);
+            this->update();
+            break;
+        default:
+            this->setProperty("class", "");
+            this->style()->unpolish(this);
+            this->style()->polish(this);
+            this->update();
+            break;
+        }
+    }
+
+    virtual void focusOutEvent(QFocusEvent* ev) override {
+        QPushButton::focusOutEvent(ev);
+        this->setProperty("class", "");
+        this->style()->unpolish(this);
+        this->style()->polish(this);
+        this->update();
+    }
+public:
+    using QPushButton::QPushButton;
+};
+
+
+
 GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
     setWindowFlag(Qt::Dialog);
     setWindowTitle("Google Sign-In");
     resize(480, 640);
 
+    setStyleSheet(R"(
+* {
+    color: white;
+    background-color: #333333;
+    border: none
+}
+
+QLabel {
+    text-align: bottom
+}
+
+QPushButton {
+    font-size: 12pt;
+    color: white;
+    background-color: #1e1e1e;
+    border-radius: 4px;
+    border: 2px solid #555;
+    min-height: 40px;
+}
+
+QPushButton::hover {
+    border: 2px solid #666;
+    border-radius: 4px;
+}
+
+QPushButton::pressed {
+    border: 2px solid #888;
+    border-radius: 4px;
+    background-color: #333;
+}
+
+QLineEdit {
+    background-color: #1e1e1e;
+    border-radius: 4px;
+    border: 2px solid #555;
+    min-height: 35px;
+}
+
+QLineEdit::hover {
+    border: 2px solid #666;
+    border-radius: 4px;
+}
+
+.visibleFocus {
+    border: 2px solid green;
+    border-radius: 4px;
+    background-color: #1e1e1e;
+}
+
+
+)");
     stacked = new QStackedLayout(this);
 
     loadingIndicatorCtr = new QWidget(this);
     QVBoxLayout* layout = new QVBoxLayout(loadingIndicatorCtr);
     MaterialBusyIndicator* loadingIndicator = new MaterialBusyIndicator(loadingIndicatorCtr);
     loadingIndicator->setFixedSize(48, 48);
-    auto manualLogin = new QPushButton("Manual login", this);
-    connect(manualLogin, &QPushButton::clicked, this, [this]() {
+    auto manualLogin = new MPushButton("Manual login", this);
+    connect(manualLogin, &MPushButton::clicked, this, [this]() {
         this->stacked->setCurrentWidget(this->manualLoginPage);
     });
     layout->addWidget(manualLogin);
@@ -56,17 +176,24 @@ GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
         label->setWordWrap(true);
         layout->addWidget(label);
         layout->setStretchFactor(label, 0);
-        layout->addWidget(new QLabel("email used during login", this));
-        auto emailField = new QLineEdit(this);
+        label = new QLabel(tr("email used during login (optional)"), this);
+        layout->addWidget(label);
+        layout->setStretchFactor(label, 0);
+        auto emailField = new MLineEdit(this);
         layout->addWidget(emailField);
-        layout->addWidget(new QLabel("Value of \"oauth_token\" Cookie after login", this));
-        auto oauthTokenField = new QLineEdit(this);
+        layout->addWidget(new QLabel(tr("Value of \"oauth_token\" Cookie after login"), this));
+        auto oauthTokenField = new MLineEdit(this);
         layout->addWidget(oauthTokenField);
-        layout->addWidget(new QLabel("Value of \"user_id\" Cookie after login", this));
-        auto userIdField = new QLineEdit(this);
+        label = new QLabel(tr("Value of \"user_id\" Cookie after login"), this);
+        layout->addWidget(label);
+        layout->setStretchFactor(label, 0);
+        auto userIdField = new MLineEdit(this);
         layout->addWidget(userIdField);
-        auto login = new QPushButton("Login");
-        connect(login, &QPushButton::clicked, this, [=]() {
+        layout->addStretch(1);
+        layout->addWidget(new QWidget(this));
+        layout->addStretch(0);
+        auto login = new MPushButton("Login");
+        connect(login, &MPushButton::clicked, this, [=]() {
             pAccountToken = oauthTokenField->text();
             pAccountUserId = userIdField->text();
             setAccountIdentifier(emailField->text());
@@ -85,11 +212,14 @@ GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
         layout->addWidget(label);
         layout->setStretchFactor(label, 0);
         layout->addWidget(new QLabel("Password", this));
-        auto pwdField = new QLineEdit(this);
-        pwdField->setEchoMode(QLineEdit::Password);
+        auto pwdField = new MLineEdit(this);
+        pwdField->setEchoMode(MLineEdit::Password);
         layout->addWidget(pwdField);
-        auto login = new QPushButton(tr("Save and complete Login"));
-        connect(login, &QPushButton::clicked, this, [=]() {
+        layout->addStretch(1);
+        layout->addWidget(new QWidget(this));
+        layout->addStretch(0);
+        auto login = new MPushButton(tr("Save and complete Login"));
+        connect(login, &MPushButton::clicked, this, [=]() {
             pEncryptToken = pwdField->text();
             accept();
         });
@@ -108,14 +238,14 @@ GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
             failedLoadingPage = new QWidget(this);
             QVBoxLayout *layout = new QVBoxLayout(failedLoadingPage);
             layout->addWidget(label);
-            auto tryagain = new QPushButton("Try again", this);
-            connect(tryagain, &QPushButton::clicked, this, [this]() {
+            auto tryagain = new MPushButton("Try again", this);
+            connect(tryagain, &MPushButton::clicked, this, [this]() {
                 this->stacked->setCurrentWidget(this->loadingIndicatorCtr);
                 this->webView->setUrl(QUrl(GoogleLoginWindow::DEFAULT_URL));
             });
             layout->addWidget(tryagain);
-            auto manualLogin = new QPushButton("Manual login", this);
-            connect(manualLogin, &QPushButton::clicked, this, [this]() {
+            auto manualLogin = new MPushButton("Manual login", this);
+            connect(manualLogin, &MPushButton::clicked, this, [this]() {
                 this->stacked->setCurrentWidget(this->manualLoginPage);
             });
             layout->addWidget(manualLogin);
@@ -124,22 +254,23 @@ GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
         {
             auto label = new QLabel(tr("Warning this Launcher ( qtwebengine ) cannot verify the certificate of the <a href=\"%1\">Google login Page</a>.<br/>It is insecure to connect and providing credentials to a possible hijacked login page.<br/>Otherwise your certificate store may be outdated or incompatible with this Launcher release.").arg(GoogleLoginWindow::DEFAULT_URL), this);
             label->setWordWrap(true);
+            label->setStyleSheet("color: blue; background-color: yellow");
             connect(label, &QLabel::linkActivated, this, [](QString link) {
                 QDesktopServices::openUrl(QUrl(link));
             });
             certErrorPage = new QWidget(this);
             QVBoxLayout *layout = new QVBoxLayout(certErrorPage);
             layout->addWidget(label);
-            auto ignoreCert = new QPushButton(tr("Go ahead and ignore this error at your own risk"));
-            connect(ignoreCert, &QPushButton::clicked, this, [this]() {
+            auto ignoreCert = new MPushButton(tr("Go ahead and ignore this error at your own risk"));
+            connect(ignoreCert, &MPushButton::clicked, this, [this]() {
                 this->certificateError = false;
                 this->ignoreCertificateError = true;
                 this->stacked->setCurrentWidget(this->loadingIndicatorCtr);
                 this->webView->setUrl(QUrl(GoogleLoginWindow::DEFAULT_URL));
             });
             layout->addWidget(ignoreCert);
-            auto manualLogin = new QPushButton("Manual login", this);
-            connect(manualLogin, &QPushButton::clicked, this, [this]() {
+            auto manualLogin = new MPushButton("Manual login", this);
+            connect(manualLogin, &MPushButton::clicked, this, [this]() {
                 this->stacked->setCurrentWidget(this->manualLoginPage);
             });
             layout->addWidget(manualLogin);
@@ -153,8 +284,8 @@ GoogleLoginWindow::GoogleLoginWindow(QWidget *parent) : QDialog(parent) {
             label->setWordWrap(true);
             layout->addWidget(label);
             layout->setStretchFactor(label, 0);
-            auto manualLogin = new QPushButton("Manual login", this);
-            connect(manualLogin, &QPushButton::clicked, this, [this]() {
+            auto manualLogin = new MPushButton("Manual login", this);
+            connect(manualLogin, &MPushButton::clicked, this, [this]() {
                 this->stacked->setCurrentWidget(this->manualLoginPage);
             });
             layout->addWidget(manualLogin);
