@@ -206,7 +206,7 @@ QLineEdit::hover {
     {
         encryptPage = new QWidget(this);
         QVBoxLayout *layout = new QVBoxLayout(encryptPage);
-        auto label = new QLabel(tr("Please provide a password to encrypt your Google Credentials, leave blank if you don't want to provide this password every time you open the Launcher then this launcher generates a password and saves it in the config").arg(DEFAULT_URL), this);
+        auto label = new QLabel(tr("Please provide a password to encrypt your Google Credentials, leave blank if you don't want to provide this password every time you open the Launcher then this launcher generates a password and saves it in the config"), this);
         label->setTextInteractionFlags(Qt::TextSelectableByMouse);
         label->setWordWrap(true);
         layout->addWidget(label);
