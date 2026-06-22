@@ -2,10 +2,6 @@
 #define LOGINWINDOW_H
 
 #include <QDialog>
-#ifndef WITHOUT_WEBENGINE
-#include <QWebEnginePage>
-#include <QWebEngineCertificateError>
-#endif
 
 class QStackedLayout;
 class QNetworkCookie;
@@ -69,17 +65,5 @@ public slots:
     void setAccountIdentifier(const QString& identifier) { window->setAccountIdentifier(identifier); }
 
 };
-
-#ifndef WITHOUT_WEBENGINE
-class WebPage : public QWebEnginePage {
-    Q_OBJECT
-public:
-    explicit WebPage(QWidget * wid) : QWebEnginePage(wid) {}
-signals:
-    bool verifyCertificateError(QString url, QString errormsg);
-protected:
-    bool certificateError(const QWebEngineCertificateError& err);
-};
-#endif
 
 #endif // LOGINWINDOW_H

@@ -292,12 +292,12 @@ QLineEdit::hover {
             layout->addWidget(webView);
             layout->setStretchFactor(webView, 1);
         }
-        auto webPage = new WebPage(webView);
-        connect(webPage, &WebPage::verifyCertificateError, this, [this](QString url, QString errormsg) {
+        connect(webView->page(), &QWebEnginePage::certificateError, this, [this](const QWebEngineCertificateError &err) {
             this->certificateError = true;
-            return this->ignoreCertificateError;
+            if (this->ignoreCertificateError) {
+                const_cast<QWebEngineCertificateError&>(err).acceptCertificate();
+            }
         });
-        webView->setPage(webPage);
         stacked->addWidget(webviewPage);
         setupWebBrowser();
         webView->setUrl(QUrl(DEFAULT_URL));
@@ -348,7 +348,7 @@ void GoogleLoginWindow::injectWebScripts() {
         source += file.readAll();
     }
     script.setSourceCode(source);
-    webView->page()->scripts().insert(script);
+    webView->page()->profile()->scripts()->insert(script);
 }
 
 void GoogleLoginWindow::onUrlChanged(const QUrl &url) {
@@ -375,8 +375,4 @@ void GoogleLoginWindow::showWebBrowser() {
     stacked->setCurrentWidget(webviewPage);
 }
 
-#ifndef WITHOUT_WEBENGINE
-bool WebPage::certificateError(const QWebEngineCertificateError& err) {
-    return emit verifyCertificateError(err.url().toString(), err.errorDescription());
-}
-#endif
+
